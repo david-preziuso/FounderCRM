@@ -1,0 +1,74 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-11-21T22:00:00.000Z",
+  "title": "Design System: FounderCRM",
+  "extensions": {
+    "colorMeta": {
+      "accent": { "role": "primary", "displayName": "Action Blue", "canonical": "#2563EB", "tonalRamp": ["#172554", "#1E3A8A", "#1D4ED8", "#2563EB", "#3B82F6", "#93C5FD", "#DBEAFE", "#EFF6FF"] },
+      "canvas": { "role": "neutral", "displayName": "Canvas", "canonical": "#FFFFFF", "tonalRamp": ["#0F172A", "#1E293B", "#334155", "#64748B", "#94A3B8", "#E2E8F0", "#F8FAFC", "#FFFFFF"] },
+      "danger": { "role": "danger", "displayName": "Overdue Red", "canonical": "#DC2626", "tonalRamp": ["#450A0A", "#7F1D1D", "#991B1B", "#DC2626", "#EF4444", "#FCA5A5", "#FECACA", "#FEF2F2"] },
+      "ok": { "role": "success", "displayName": "Completed Green", "canonical": "#16A34A", "tonalRamp": ["#052E16", "#14532D", "#166534", "#15803D", "#16A34A", "#4ADE80", "#BBF7D0", "#F0FDF4"] }
+    },
+    "typographyMeta": {
+      "headline": { "displayName": "Page title", "purpose": "One title per screen, 24px." },
+      "body": { "displayName": "Body", "purpose": "Reading text and table rows." },
+      "label": { "displayName": "Label", "purpose": "Metadata, badges, and table headers." }
+    },
+    "shadows": [
+      { "name": "menu", "value": "0 1px 2px rgba(15, 23, 42, 0.05)", "purpose": "Menus only." },
+      { "name": "drawer", "value": "-8px 0 24px rgba(15, 23, 42, 0.06)", "purpose": "Overlay panels." }
+    ],
+    "motion": [
+      { "name": "ease-standard", "value": "cubic-bezier(0.2, 0, 0, 1)", "purpose": "Hover and border changes. Removed when the user prefers reduced motion." }
+    ],
+    "breakpoints": [
+      { "name": "tablet", "value": "1100px" },
+      { "name": "phone", "value": "860px" }
+    ]
+  },
+  "components": [
+    {
+      "name": "Primary Button",
+      "kind": "button",
+      "refersTo": "button-primary",
+      "description": "The single main action.",
+      "html": "<button class=\"ds-btn-primary\">Do it</button>",
+      "css": ".ds-btn-primary { background: #2563EB; color: #fff; border: 1px solid transparent; border-radius: 7px; height: 32px; padding: 6px 10px; font: 500 13px/1 Inter, sans-serif; } .ds-btn-primary:hover { background: #1D4ED8; } .ds-btn-primary:focus-visible { outline: 2px solid #2563EB; outline-offset: 2px; }"
+    },
+    {
+      "name": "Ghost Button",
+      "kind": "button",
+      "refersTo": "button-ghost",
+      "description": "Secondary action.",
+      "html": "<button class=\"ds-btn-ghost\">Cancel</button>",
+      "css": ".ds-btn-ghost { background: #fff; color: #0F172A; border: 1px solid #E2E8F0; border-radius: 7px; height: 32px; padding: 6px 10px; font: 500 13px/1 Inter, sans-serif; } .ds-btn-ghost:hover { background: #F1F5F9; } .ds-btn-ghost:focus-visible { outline: 2px solid #2563EB; outline-offset: 2px; }"
+    },
+    {
+      "name": "Text Field",
+      "kind": "input",
+      "refersTo": "input",
+      "description": "Compact field on white.",
+      "html": "<input class=\"ds-input\" placeholder=\"Search\">",
+      "css": ".ds-input { background: #fff; color: #0F172A; border: 1px solid #E2E8F0; border-radius: 7px; padding: 7px 9px; font: 400 14px/1.4 Inter, sans-serif; } .ds-input:focus-visible { outline: 2px solid #2563EB; outline-offset: 2px; }"
+    },
+    {
+      "name": "Status Chip",
+      "kind": "chip",
+      "refersTo": "card",
+      "description": "Overdue, due today, and active states.",
+      "html": "<span class=\"ds-chip\">Overdue</span>",
+      "css": ".ds-chip { display: inline-flex; border-radius: 999px; padding: 1px 7px; background: #FEF2F2; color: #DC2626; font: 600 11px/1.3 Inter, sans-serif; }"
+    }
+  ],
+  "narrative": {
+    "northStar": "Relationship OS and Sales Command Center",
+    "overview": "A light desk for a founder selling. White structure, rare blue, and status color only when it names overdue, due today, active, or complete.",
+    "keyCharacteristics": ["Light canvas", "Compact type", "One primary action", "Status is labeled", "Drawers for inspection"],
+    "rules": [
+      { "name": "The Status, Not Decoration Rule", "body": "Red, amber, blue, and green name a status and are paired with words.", "section": "colors" },
+      { "name": "The Flat-By-Default Rule", "body": "Borders separate surfaces. Shadows are for menus and overlay drawers.", "section": "elevation" }
+    ],
+    "dos": ["Keep cards white", "Name every status in text", "Say when mail or a meeting stayed inside FounderCRM"],
+    "donts": ["Don't use a dark sidebar or copper buttons", "Don't copy another product's chrome", "Don't fill a task card with solid status color", "Don't invent scores or imply a demo email was sent"]
+  }
+}

@@ -1,0 +1,24 @@
+spring:
+  datasource:
+    url: jdbc:postgresql://localhost:5434/foundercrm_test
+    username: foundercrm
+    password: foundercrm
+
+app:
+  demo:
+    seed: false
+  jwt:
+    secret: test-only-foundercrm-jwt-secret-32bytes
+  encryption:
+    key: test-only-foundercrm-encryption-key
+  ai:
+    provider: mock
+    openai-api-key: ""
+  google:
+    client-id: ""
+    client-secret: ""
+
+logging:
+  level:
+    com.foundercrm: WARN
+    org.hibernate.SQL: WARN
