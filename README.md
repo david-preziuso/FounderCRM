@@ -4,6 +4,15 @@ The CRM you never have to update.
 
 FounderCRM is a database-backed CRM for early-stage founders and small B2B sales teams. The demo workspace already contains prospects, opportunities, email threads, meetings, tasks, and AI recommendations. You can review a briefing, accept a suggested stage change, create a follow-up, and ask the assistant what to do today without Google or OpenAI credentials.
 
+**[Read the case study →](https://david-preziuso.github.io/case-studies/foundercrm/)**
+
+**Product principles**
+
+- The next action is the point of the product, not a complete database.
+- Every AI suggestion is traceable to a real record in the workspace.
+- Nothing leaves the workspace (email, calendar invites) without the founder's confirmation.
+- A demo never pretends to be a real delivery.
+
 ## Features
 
 - Home command center, Contacts, Deals, Inbox, and Calendar. Older paths such as `/app/dashboard`, `/app/prospects`, `/app/pipeline`, and `/app/activities` still open the same screens.
@@ -24,7 +33,7 @@ FounderCRM is a database-backed CRM for early-stage founders and small B2B sales
 ## Prerequisites
 
 - Docker Desktop, for PostgreSQL
-- JDK 21. On this machine Maven may default to a newer JDK, so set `JAVA_HOME` to a JDK 21 installation before `mvn`
+- JDK 21. If `mvn -version` reports a different Java, set `JAVA_HOME` to a JDK 21 installation
 - Node.js 20 and npm
 
 `docker compose up` starts PostgreSQL only. The API and the Angular app are separate processes.
@@ -37,11 +46,9 @@ From the repository root:
 docker compose up -d
 ```
 
-Postgres is published on host port **5434** because 5432 and 5433 were already in use on the development machine. The API defaults to port **8088** because 8080 was already taken.
+Postgres is published on host port **5434** and the API defaults to port **8088**, so neither clashes with a local Postgres or another app on the usual ports.
 
 ```bash
-export JAVA_HOME=/usr/local/Cellar/openjdk@21/21.0.12/libexec/openjdk.jdk/Contents/Home
-export PATH="$JAVA_HOME/bin:$PATH"
 cd backend
 mvn spring-boot:run
 ```
@@ -99,7 +106,7 @@ cd backend
 mvn test
 ```
 
-The suite covers signal detection, follow-up date parsing, CSV quoting, email-to-prospect matching, authentication, workspace isolation, prospect and opportunity changes, recommendation acceptance, dashboard totals, task completion, demo sync, and a Gmail authorization failure. Testcontainers is on the classpath, but this Docker Desktop socket returns HTTP 400 to the Testcontainers client, so the suite uses `foundercrm_test` instead of starting its own container.
+The suite covers signal detection, follow-up date parsing, CSV quoting, email-to-prospect matching, authentication, workspace isolation, prospect and opportunity changes, recommendation acceptance, dashboard totals, task completion, demo sync, and a Gmail authorization failure. The suite runs against the `foundercrm_test` database rather than starting its own container.
 
 Frontend unit tests:
 
@@ -118,7 +125,7 @@ See [docs/integrations.md](docs/integrations.md). The product works without thos
 
 ## Design
 
-The Impeccable CLI was not installed in this environment. The interface follows the same objectives directly: a calm paper-and-ink palette, one copper accent, a persistent sidebar, readable type, empty and loading and error states, visible focus, and reduced-motion support. Dark mode is not included.
+The interface aims for a calm paper-and-ink palette, one copper accent, a persistent sidebar, readable type, empty and loading and error states, visible focus, and reduced-motion support. Dark mode is not included.
 
 ## Troubleshooting
 
@@ -132,4 +139,5 @@ The Impeccable CLI was not installed in this environment. The interface follows 
 
 - [docs/architecture.md](docs/architecture.md)
 - [docs/integrations.md](docs/integrations.md)
-- [PROGRESS.md](PROGRESS.md)
+- [Build progress](docs/PROGRESS.md)
+- [Redesign plan](docs/REDESIGN_PLAN.md)
