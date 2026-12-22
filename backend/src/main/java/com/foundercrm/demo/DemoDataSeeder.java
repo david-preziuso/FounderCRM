@@ -160,7 +160,7 @@ public class DemoDataSeeder implements ApplicationRunner {
         Map<String, PipelineStageEntity> stage = stages.findByWorkspaceIdOrderByPositionAsc(ws).stream()
                 .collect(Collectors.toMap(PipelineStageEntity::getName, item -> item));
 
-        OpportunityEntity northstarDeal = deal(ws, owner, northstar, stage.get("Qualified"), "Northstar platform rollout", 48000, 20, ago(4, 11), "Demo requested. Stage still says Qualified.", olivia, noah);
+        OpportunityEntity northstarDeal = deal(ws, owner, northstar, stage.get("Qualified"), "Northstar platform rollout", 48000, 20, ago(4, 11), "Demo confirmed. Stage still says Qualified.", olivia, noah);
         OpportunityEntity harborDeal = deal(ws, owner, harbor, stage.get("Contacted"), "Harbor advisory workspace", 18000, 30, ago(10, 15), "Marcus asked to reconnect in two weeks.", marcus);
         OpportunityEntity brightlineDeal = deal(ws, owner, brightline, stage.get("Proposal"), "Brightline ops command center", 72000, 15, ago(3, 16), "Proposal is with Priya and Elena.", priya, elena);
         deal(ws, owner, kitefield, stage.get("Qualified"), "Kitefield team plan", 12000, 40, ago(5, 13), "Pilot scoped to one squad after launch.", jonah, samira);
@@ -184,7 +184,7 @@ public class DemoDataSeeder implements ApplicationRunner {
                 msg(EmailDirection.OUTBOUND, "Alex Rivera", AuthService.DEMO_EMAIL, olivia.getEmail(), ago(7, 10),
                         "Onboarding is a guided workspace setup, usually a week for a team your size. I can show the briefing and pipeline on a short demo."),
                 msg(EmailDirection.INBOUND, "Olivia Chen", olivia.getEmail(), AuthService.DEMO_EMAIL, ago(4, 11),
-                        "Sounds good. Can we schedule a demo next Thursday?"));
+                        "Our demo is confirmed for next Thursday."));
         thread(ws, marcus, "Harbor planning cycle",
                 msg(EmailDirection.OUTBOUND, "Alex Rivera", AuthService.DEMO_EMAIL, marcus.getEmail(), ago(20, 10),
                         "Marcus — following up after the Boston conversation. Happy to keep this light while the partners plan."),

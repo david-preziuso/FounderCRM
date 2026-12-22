@@ -15,8 +15,26 @@ class SignalDetectorTest {
     }
 
     @Test
-    void demoRequestMapsToMeetingScheduled() {
-        var signal = SignalDetector.detect("Sounds good. Can we schedule a demo next Thursday?");
+    void requestIsFollowUpOnly() {
+        String request = "Can we schedule a demo next Thursday?";
+        assertTrue(SignalDetector.requestsMeeting(request));
+        assertTrue(SignalDetector.detect(request).isEmpty());
+    }
+
+    @org.junit.jupiter.params.ParameterizedTest
+    @org.junit.jupiter.params.provider.ValueSource(strings = {
+            "Please don't send pricing yet.", "We decided not to delay. Let's proceed.",
+            "No legal review is necessary.", "A demo is confirmed?", "Our demo was cancelled.",
+            "If the demo is confirmed, let me know.", "Thanks!\n> Send pricing",
+            "Thanks!\nOn Monday Sam wrote:\nPlease send pricing", "We don’t need a proposal."
+    })
+    void ambiguousOrQuotedTextDoesNotAdvanceADeal(String text) {
+        assertTrue(SignalDetector.detect(text).isEmpty());
+    }
+
+    @Test
+    void confirmedDemoMapsToMeetingScheduled() {
+        var signal = SignalDetector.detect("Our demo is confirmed for next Thursday.");
         assertEquals("Meeting Scheduled", signal.get().stageName());
     }
 

@@ -1,6 +1,6 @@
 # FounderCRM
 
-The CRM you never have to update.
+Review the next action for a deal directly from the customer conversation.
 
 FounderCRM is a database-backed CRM for early-stage founders and small B2B sales teams. The demo workspace already contains prospects, opportunities, email threads, meetings, tasks, and AI recommendations. You can review a briefing, accept a suggested stage change, create a follow-up, and ask the assistant what to do today without Google or OpenAI credentials.
 
@@ -22,6 +22,12 @@ FounderCRM is a database-backed CRM for early-stage founders and small B2B sales
 - AI sales assistant and recommendation cards that cite stored records
 - Tasks, meetings, and follow-up reminders
 - Registration, HttpOnly session cookies, and workspace isolation
+
+## When the pipeline can change
+
+A meeting request creates a suggested follow-up. An explicit confirmation such as “Our demo is confirmed for Thursday” can suggest moving a deal to Meeting Scheduled. The founder still decides. Stage suggestions use conservative English rules on the latest inbound message when it ends a thread. Negated or quoted phrases may be ignored and ambiguous deals are left alone.
+
+For a contact with several open deals, name exactly one deal in the subject or current message. The app checks the message and deal again before accepting a stage change. Dismiss older suggestions created before message tracking was added and generate fresh ones. Existing workspaces keep their original seed messages.
 
 ## Stack
 
