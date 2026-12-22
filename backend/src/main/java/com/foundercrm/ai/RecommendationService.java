@@ -93,28 +93,22 @@ public class RecommendationService {
                 if (message.getDirection() != EmailDirection.INBOUND) {
                     continue;
                 }
-                SignalDetector.detect(message.getBodyText()).ifPresent(signal -> {
-                    if (prospect == null) {
-                        return;
+                if (message == last && prospect != null) {
+                    String body = SignalDetector.currentText(message.getBodyText());
+                    StageChange change = stageChange(workspaceId, prospect.getId(), thread, message);
+                    if (change != null) {
+                        created += remember(workspaceId, actorId, change.key(), RecommendationType.STAGE_UPDATE,
+                                Priority.HIGH, "Move " + change.deal().getName() + " to " + change.stage().getName() + ".",
+                                prospect.displayName() + " wrote something that looks like " + change.signal().label() + ".",
+                                quote(body), prospect.getId(), change.deal().getId(), change.stage().getId(), null);
                     }
-                    OpportunityEntity opportunity = primaryOpen(workspaceId, prospect.getId());
-                    if (opportunity == null || signal.stageName().equalsIgnoreCase(opportunity.getStage().getName())) {
-                        return;
+                    if (SignalDetector.requestsMeeting(body)) {
+                        created += remember(workspaceId, actorId, "meeting-request:" + message.getId(),
+                                RecommendationType.FOLLOW_UP, Priority.HIGH, "Confirm a meeting time with " + prospect.displayName() + ".",
+                                "They requested a meeting. Agree on a time before moving the deal.",
+                                quote(body), prospect.getId(), null, null, now.plus(1, ChronoUnit.DAYS));
                     }
-                    PipelineStageEntity stage = stages.findByWorkspaceIdAndNameIgnoreCase(workspaceId, signal.stageName()).orElse(null);
-                    if (stage == null) {
-                        return;
-                    }
-                    boolean lost = stage.getClosedState() == ClosedState.LOST;
-                    if (!lost && stage.getPosition() <= opportunity.getStage().getPosition()) {
-                        return;
-                    }
-                    remember(workspaceId, actorId, "stage:" + opportunity.getId() + ":" + stage.getName(),
-                            RecommendationType.STAGE_UPDATE, Priority.HIGH,
-                            "Move " + opportunity.getName() + " to " + stage.getName() + ".",
-                            prospect.displayName() + " wrote something that looks like " + signal.label() + ".",
-                            quote(message.getBodyText()), prospect.getId(), opportunity.getId(), stage.getId(), null);
-                });
+                }
                 FollowUpDateParser.parse(message.getBodyText(), message.getSentAt()).ifPresent(hint -> {
                     if (prospect == null) {
                         return;
@@ -137,7 +131,8 @@ public class RecommendationService {
             if (prospect == null) {
                 continue;
             }
-            if (last.getDirection() == EmailDirection.INBOUND && last.getSentAt().isBefore(now.minus(2, ChronoUnit.HOURS))) {
+            if (last.getDirection() == EmailDirection.INBOUND && !SignalDetector.requestsMeeting(last.getBodyText())
+                    && last.getSentAt().isBefore(now.minus(2, ChronoUnit.HOURS))) {
                 boolean soft = last.getBodyText() != null && last.getBodyText().toLowerCase().contains("for now");
                 created += remember(workspaceId, actorId, "reply:" + thread.getId(),
                         RecommendationType.FOLLOW_UP, soft ? Priority.LOW : Priority.HIGH,
@@ -209,6 +204,9 @@ public class RecommendationService {
             case STAGE_UPDATE -> {
                 if (recommendation.getOpportunityId() == null || recommendation.getSuggestedStageId() == null) {
                     throw ApiException.badRequest("This suggestion no longer has a stage to apply.");
+                }
+                if (!stillSupported(context.workspaceId(), recommendation)) {
+                    throw ApiException.conflict("The latest message or deal no longer supports this change. Refresh suggestions.");
                 }
                 opportunityService.changeStage(context, recommendation.getOpportunityId(), recommendation.getSuggestedStageId());
             }
@@ -309,11 +307,31 @@ public class RecommendationService {
         return 1;
     }
 
-    private OpportunityEntity primaryOpen(UUID workspaceId, UUID prospectId) {
-        return opportunities.findByWorkspaceAndProspect(workspaceId, prospectId).stream()
-                .filter(opportunity -> opportunity.getStage().getClosedState() == ClosedState.OPEN)
-                .max(Comparator.comparingLong(OpportunityEntity::getValueCents))
-                .orElse(null);
+    private record StageChange(OpportunityEntity deal, PipelineStageEntity stage,
+                               SignalDetector.StageSignal signal, String key) {}
+
+    private StageChange stageChange(UUID workspaceId, UUID prospectId, EmailThreadEntity thread, EmailMessageEntity message) {
+        var signal = SignalDetector.detect(message.getBodyText()).orElse(null);
+        if (signal == null) return null;
+        var deal = DealMatcher.match(opportunities.findByWorkspaceAndProspect(workspaceId, prospectId),
+                thread.getSubject(), message.getBodyText()).orElse(null);
+        if (deal == null) return null;
+        var stage = stages.findByWorkspaceIdAndNameIgnoreCase(workspaceId, signal.stageName()).orElse(null);
+        if (stage == null || (stage.getClosedState() != ClosedState.LOST
+                && stage.getPosition() <= deal.getStage().getPosition())) return null;
+        return new StageChange(deal, stage, signal, "stage:" + message.getId() + ":" + deal.getId() + ":" + stage.getId());
+    }
+
+    private boolean stillSupported(UUID workspaceId, RecommendationEntity recommendation) {
+        UUID prospectId = recommendation.getProspectId();
+        if (prospectId == null) return false;
+        for (var thread : threads.findByWorkspaceIdAndProspectIdOrderByLastMessageAtDesc(workspaceId, prospectId)) {
+            var history = messages.findByThreadIdOrderBySentAtAsc(thread.getId());
+            if (history.isEmpty() || history.getLast().getDirection() != EmailDirection.INBOUND) continue;
+            var change = stageChange(workspaceId, prospectId, thread, history.getLast());
+            if (change != null && change.key().equals(recommendation.getDedupeKey())) return true;
+        }
+        return false;
     }
 
     private String companySuffix(ProspectEntity prospect) {

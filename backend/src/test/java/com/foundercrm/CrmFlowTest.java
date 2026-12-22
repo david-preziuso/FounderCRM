@@ -169,8 +169,16 @@ class CrmFlowTest {
                         .content("{\"stageId\":\"" + contacted + "\"}"))
                 .andExpect(status().isOk());
 
-        storeInbound(UUID.fromString(owner.workspaceId()), UUID.fromString(prospectId),
-                "Sounds good. Can we schedule a demo next Thursday?");
+        UUID threadId = storeInbound(UUID.fromString(owner.workspaceId()), UUID.fromString(prospectId),
+                "Can we schedule a demo next Thursday?");
+        mvc.perform(post("/api/recommendations/generate").cookie(owner.cookie())
+                        .header("X-FounderCRM", "1").header("X-Workspace-Id", owner.workspaceId()))
+                .andExpect(status().isOk());
+        mvc.perform(get("/api/recommendations").cookie(owner.cookie())
+                        .header("X-Workspace-Id", owner.workspaceId()).param("status", "PENDING"))
+                .andExpect(jsonPath("$[?(@.type == 'STAGE_UPDATE')]").isEmpty())
+                .andExpect(jsonPath("$[?(@.type == 'FOLLOW_UP')]").isNotEmpty());
+        addReply(threadId, "Our demo is confirmed for next Thursday.");
 
         JsonNode recommendations = body(mvc.perform(post("/api/recommendations/generate")
                         .cookie(owner.cookie())
@@ -190,10 +198,29 @@ class CrmFlowTest {
         for (JsonNode item : pending) {
             if ("STAGE_UPDATE".equals(item.get("type").asText()) && "Meeting Scheduled".equals(item.get("suggestedStageName").asText())) {
                 recommendationId = item.get("id").asText();
-                assertTrue(item.get("evidence").asText().toLowerCase().contains("schedule a demo"));
+                assertTrue(item.get("evidence").asText().toLowerCase().contains("demo is confirmed"));
             }
         }
         assertTrue(recommendationId != null, "expected a Meeting Scheduled recommendation");
+        addReply(threadId, "Our demo is cancelled.");
+        mvc.perform(post("/api/recommendations/" + recommendationId + "/accept")
+                        .cookie(owner.cookie()).header("X-FounderCRM", "1").header("X-Workspace-Id", owner.workspaceId())
+                        .contentType(MediaType.APPLICATION_JSON).content("{}"))
+                .andExpect(status().isConflict());
+        addReply(threadId, "Our demo is confirmed for Friday instead.");
+        mvc.perform(post("/api/recommendations/generate").cookie(owner.cookie())
+                        .header("X-FounderCRM", "1").header("X-Workspace-Id", owner.workspaceId()))
+                .andExpect(status().isOk());
+        JsonNode updated = body(mvc.perform(get("/api/recommendations").cookie(owner.cookie())
+                        .header("X-Workspace-Id", owner.workspaceId()).param("status", "PENDING"))
+                .andExpect(status().isOk()).andReturn());
+        recommendationId = null;
+        for (JsonNode item : updated) {
+            if ("STAGE_UPDATE".equals(item.path("type").asText()) && item.path("evidence").asText().contains("Friday")) {
+                recommendationId = item.get("id").asText();
+            }
+        }
+        assertTrue(recommendationId != null, "new confirmation should produce a fresh recommendation");
         mvc.perform(post("/api/recommendations/" + recommendationId + "/accept")
                         .cookie(owner.cookie())
                         .header("X-FounderCRM", "1")
@@ -304,7 +331,7 @@ class CrmFlowTest {
         return new Session(cookie, me.get("id").asText(), me.get("workspaces").get(0).get("id").asText());
     }
 
-    private void storeInbound(UUID workspaceId, UUID prospectId, String body) {
+    private UUID storeInbound(UUID workspaceId, UUID prospectId, String body) {
         EmailThreadEntity thread = new EmailThreadEntity();
         thread.setWorkspaceId(workspaceId);
         thread.setProspectId(prospectId);
@@ -324,6 +351,22 @@ class CrmFlowTest {
         message.setDeliveryState(com.foundercrm.domain.DeliveryState.RECEIVED);
         message.setSentAt(thread.getLastMessageAt());
         messages.save(message);
+        return thread.getId();
+    }
+
+    private void addReply(UUID threadId, String body) {
+        var last = messages.findByThreadIdOrderBySentAtAsc(threadId).getLast();
+        var reply = new EmailMessageEntity();
+        reply.setThreadId(threadId);
+        reply.setWorkspaceId(last.getWorkspaceId());
+        reply.setFromEmail(last.getFromEmail());
+        reply.setToEmails(last.getToEmails());
+        reply.setDirection(EmailDirection.INBOUND);
+        reply.setSubject(last.getSubject());
+        reply.setBodyText(body);
+        reply.setDeliveryState(last.getDeliveryState());
+        reply.setSentAt(last.getSentAt().plusSeconds(60));
+        messages.save(reply);
     }
 
     private void connectGmail(UUID workspaceId, UUID userId) {
